@@ -1,14 +1,14 @@
+
 {
   "name": "ff-topup",
   "version": "1.0.0",
-  {
-  "dependencies": {
-    "express": "^4.21.2"
-  }
-}
+  "description": "Free Fire Topup Website",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
   },
   "engines": {
     "node": ">=16.0.0"
