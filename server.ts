@@ -4652,6 +4652,13 @@ async function startServer() {
       }
 
       const treeEntries: { path: string; mode: '100644'; type: 'blob'; sha: string }[] = [];
+      const treePathSet = new Set<string>();
+      const pushTreeEntry = (entry: { path: string; mode: '100644'; type: 'blob'; sha: string }) => {
+        if (!entry.path || !entry.sha || treePathSet.has(entry.path)) return;
+        treePathSet.add(entry.path);
+        treeEntries.push(entry);
+      };
+
       const hasServerJs = collectedFiles.some((f) => f.relPath === 'server.js');
       if (!hasServerJs) {
         const shimRes = await ghCall('/git/blobs', 'POST', {
@@ -4659,7 +4666,7 @@ async function startServer() {
           encoding: 'base64',
         });
         if (shimRes.ok && (shimRes.data as { sha?: string })?.sha) {
-          treeEntries.push({
+          pushTreeEntry({
             path: 'server.js',
             mode: '100644',
             type: 'blob',
@@ -4667,6 +4674,7 @@ async function startServer() {
           });
         }
       }
+
       const batchSize = 6;
       for (let i = 0; i < collectedFiles.length; i += batchSize) {
         const batch = collectedFiles.slice(i, i + batchSize);
@@ -4690,7 +4698,64 @@ async function startServer() {
             };
           })
         );
-        treeEntries.push(...batchResults);
+        for (const item of batchResults) pushTreeEntry(item);
+      }
+
+      // Preserve custom storefront/banner/card images already in the user's GitHub repository
+      if (parentSha) {
+        try {
+          const existingTreeRes = await ghCall(`/git/trees/${encodeURIComponent(parentSha)}?recursive=1`, 'GET');
+          const rawTree = Array.isArray((existingTreeRes.data as { tree?: unknown[] })?.tree)
+            ? ((existingTreeRes.data as { tree: { path?: string; type?: string; sha?: string }[] }).tree)
+            : [];
+          for (const item of rawTree) {
+            if (item.type !== 'blob' || !item.path || !item.sha) continue;
+            const itemPath = String(item.path).replace(/^\/+/, '');
+            const lowerPath = itemPath.toLowerCase();
+            if (!/\.(jpg|jpeg|png|webp)$/i.test(lowerPath)) continue;
+            if (
+              lowerPath.startsWith('node_modules/') ||
+              lowerPath.startsWith('src/assets/') ||
+              lowerPath.startsWith('dist/assets/') ||
+              lowerPath.includes('assets/aistudio/')
+            ) {
+              continue;
+            }
+            const baseName = path.posix.basename(itemPath);
+            const lowerBase = baseName.toLowerCase();
+            if (
+              lowerBase.startsWith('pwa-') ||
+              lowerBase.startsWith('apple-touch-icon') ||
+              lowerBase.startsWith('crest-') ||
+              lowerBase.startsWith('guild-glory-bot')
+            ) {
+              continue;
+            }
+            if (lowerPath.startsWith('public/uploads/') || lowerPath.startsWith('uploads/')) {
+              pushTreeEntry({
+                path: `public/uploads/${baseName}`,
+                mode: '100644',
+                type: 'blob',
+                sha: item.sha,
+              });
+            } else {
+              pushTreeEntry({
+                path: `public/${baseName}`,
+                mode: '100644',
+                type: 'blob',
+                sha: item.sha,
+              });
+              pushTreeEntry({
+                path: `dist/${baseName}`,
+                mode: '100644',
+                type: 'blob',
+                sha: item.sha,
+              });
+            }
+          }
+        } catch {
+          // Non-fatal: continue pushing without legacy tree inspection
+        }
       }
 
       const treeRes = await ghCall('/git/trees', 'POST', { tree: treeEntries });

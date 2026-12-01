@@ -4372,6 +4372,12 @@ ${list || "No packages found."}
         return;
       }
       const treeEntries = [];
+      const treePathSet = /* @__PURE__ */ new Set();
+      const pushTreeEntry = (entry) => {
+        if (!entry.path || !entry.sha || treePathSet.has(entry.path)) return;
+        treePathSet.add(entry.path);
+        treeEntries.push(entry);
+      };
       const hasServerJs = collectedFiles.some((f) => f.relPath === "server.js");
       if (!hasServerJs) {
         const shimRes = await ghCall("/git/blobs", "POST", {
@@ -4379,7 +4385,7 @@ ${list || "No packages found."}
           encoding: "base64"
         });
         if (shimRes.ok && shimRes.data?.sha) {
-          treeEntries.push({
+          pushTreeEntry({
             path: "server.js",
             mode: "100644",
             type: "blob",
@@ -4410,7 +4416,49 @@ ${list || "No packages found."}
             };
           })
         );
-        treeEntries.push(...batchResults);
+        for (const item of batchResults) pushTreeEntry(item);
+      }
+      if (parentSha) {
+        try {
+          const existingTreeRes = await ghCall(`/git/trees/${encodeURIComponent(parentSha)}?recursive=1`, "GET");
+          const rawTree = Array.isArray(existingTreeRes.data?.tree) ? existingTreeRes.data.tree : [];
+          for (const item of rawTree) {
+            if (item.type !== "blob" || !item.path || !item.sha) continue;
+            const itemPath = String(item.path).replace(/^\/+/, "");
+            const lowerPath = itemPath.toLowerCase();
+            if (!/\.(jpg|jpeg|png|webp)$/i.test(lowerPath)) continue;
+            if (lowerPath.startsWith("node_modules/") || lowerPath.startsWith("src/assets/") || lowerPath.startsWith("dist/assets/") || lowerPath.includes("assets/aistudio/")) {
+              continue;
+            }
+            const baseName = path.posix.basename(itemPath);
+            const lowerBase = baseName.toLowerCase();
+            if (lowerBase.startsWith("pwa-") || lowerBase.startsWith("apple-touch-icon") || lowerBase.startsWith("crest-") || lowerBase.startsWith("guild-glory-bot")) {
+              continue;
+            }
+            if (lowerPath.startsWith("public/uploads/") || lowerPath.startsWith("uploads/")) {
+              pushTreeEntry({
+                path: `public/uploads/${baseName}`,
+                mode: "100644",
+                type: "blob",
+                sha: item.sha
+              });
+            } else {
+              pushTreeEntry({
+                path: `public/${baseName}`,
+                mode: "100644",
+                type: "blob",
+                sha: item.sha
+              });
+              pushTreeEntry({
+                path: `dist/${baseName}`,
+                mode: "100644",
+                type: "blob",
+                sha: item.sha
+              });
+            }
+          }
+        } catch {
+        }
       }
       const treeRes = await ghCall("/git/trees", "POST", { tree: treeEntries });
       if (!treeRes.ok || !treeRes.data?.sha) {

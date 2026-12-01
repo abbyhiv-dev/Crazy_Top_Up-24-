@@ -56,6 +56,9 @@ import {
 } from '../data/spinData';
 import {
   STORE_ASSET_IMAGES,
+  getCardFallbackImage,
+  getHeroFallbackImage,
+  getPopupFallbackImage,
   resolveCardImageUrl,
   resolveHeroBannerList,
   resolvePopupImageUrl,
@@ -1058,10 +1061,10 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
         }}
       />
 
-      {/* STICKY LIGHT TOP HEADER */}
+      {/* STICKY LIGHT TOP HEADER (Exact clean FFX bar on mobile) */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e1e8f5]">
-        <div className="max-w-[1000px] mx-auto px-3 sm:px-4 h-[68px] flex items-center justify-between gap-2">
-          {/* Left: Brand Logo + Name */}
+        <div className="max-w-[1000px] mx-auto px-3 sm:px-4 h-[64px] flex items-center justify-between gap-2">
+          {/* Left: Brand Logo (+ Name on Desktop) */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1087,12 +1090,12 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                 soundEngine.playClick();
                 setIsBrandShowcaseOpen(true);
               }}
-              className="text-left min-w-0 cursor-pointer group"
+              className="hidden sm:block text-left min-w-0 cursor-pointer group"
             >
               <div className="font-extrabold text-[15px] sm:text-[17px] tracking-tight text-[#0f172a] group-hover:text-blue-600 transition-colors truncate">
                 {brandName}
               </div>
-              <div className="text-[10.5px] font-semibold text-blue-600 hidden sm:block">
+              <div className="text-[10.5px] font-semibold text-blue-600 hidden md:block">
                 2 Sec Instant Free Fire Top-Up
               </div>
             </button>
@@ -1184,38 +1187,20 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
             </button>
           </nav>
 
-          {/* Right Controls: Spin mobile icon, Wallet Pill, Notice Bell, Admin, Avatar/Login */}
+          {/* Right Controls: Wallet Pill + User Avatar */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Compact Spin Trigger visible on mobile too */}
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onOpenSpinModal('spin');
-              }}
-              title="Spin & Win"
-              className="md:hidden relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-50 border border-amber-300 text-amber-600 cursor-pointer"
-            >
-              <Disc3 className="w-5 h-5" />
-              {totalSpinsAvailable > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white">
-                  {totalSpinsAvailable}
-                </span>
-              )}
-            </button>
-
             {/* Wallet Pill matching FFX */}
             <button
               type="button"
               onClick={() => openAddMoney(null)}
               style={ctaGradientStyle}
-              className="inline-flex items-center gap-1.5 h-[40px] px-3.5 rounded-full text-white font-bold text-sm shadow-[0_8px_18px_-6px_rgba(37,99,235,0.6)] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-[40px] px-4 rounded-full text-white font-bold text-sm shadow-[0_8px_18px_-6px_rgba(37,99,235,0.6)] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
             >
               <Wallet className="w-4 h-4 shrink-0" />
               <span className="font-mono-num">{walletBalanceBdt}৳</span>
             </button>
 
-            {/* Notice Bell */}
+            {/* Notice Bell (desktop) */}
             {siteSettings?.popupText && (
               <button
                 type="button"
@@ -1230,7 +1215,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               </button>
             )}
 
-            {/* Admin Portal */}
+            {/* Admin Portal (desktop) */}
             <a
               href="/admin.html"
               title="Admin Panel"
@@ -1277,23 +1262,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
 
       {/* MAIN CONTAINER */}
       <div className="relative z-10 flex-1 w-full max-w-[1000px] mx-auto px-4">
-        {/* Announcement Strip */}
-        {announcement?.active && announcement.text && (
-          <div className="mt-3 rounded-2xl bg-white border border-[#dbeafe] px-3.5 py-2 flex items-center gap-2.5 shadow-xs">
-            <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wide shrink-0">
-              {announcement.tagLabel || 'NOTICE'}
-            </span>
-            <p className="text-xs font-semibold text-slate-700 truncate flex-1">
-              {announcement.text}
-            </p>
-            {flashSaleLive && flashSale && (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold shrink-0">
-                <Flame className="w-3.5 h-3.5 text-amber-500" />
-                +{flashSale.extraPercent}% OFF ({flashRemaining})
-              </span>
-            )}
-          </div>
-        )}
 
         {/* UddoktaPay Return Notification Banner */}
         {uddoktaReturnResult && (
@@ -1398,6 +1366,14 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                     <img
                       src={slide.imageUrl}
                       alt={slide.alt || `Banner ${idx + 1}`}
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        const fb = getHeroFallbackImage(idx);
+                        if (img.src !== fb && !img.dataset.fallbackApplied) {
+                          img.dataset.fallbackApplied = '1';
+                          img.src = fb;
+                        }
+                      }}
                       className="w-full h-full object-cover block"
                       draggable={false}
                     />
@@ -1490,35 +1466,22 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                 </span>
               </a>
 
-              {ytChannelHref ? (
-                <a
-                  href={ytChannelHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-2xl bg-white border border-[#e1e8f5] shadow-[0_2px_8px_rgba(20,40,90,0.05)] hover:border-red-300 hover:shadow-md transition-all min-w-0"
+              <a
+                href={ytChannelHref || 'https://www.youtube.com'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-2xl bg-white border border-[#e1e8f5] shadow-[0_2px_8px_rgba(20,40,90,0.05)] hover:border-blue-300 hover:shadow-md transition-all min-w-0"
+              >
+                <span
+                  style={ctaGradientStyle}
+                  className="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-white flex items-center justify-center shrink-0"
                 >
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0">
-                    <Youtube className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-[11.5px] sm:text-[12.5px] font-bold text-[#0f172a] truncate">
-                    YouTube
-                  </span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onOpenSpinModal('spin');
-                  }}
-                  className="flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-[0_4px_12px_-4px_rgba(245,158,11,0.55)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer min-w-0"
-                >
-                  <Disc3 className="w-4 h-4 shrink-0" />
-                  <span className="text-[11.5px] sm:text-[12.5px] font-extrabold truncate">
-                    Spin {totalSpinsAvailable > 0 ? `(${totalSpinsAvailable})` : '& Win'}
-                  </span>
-                </button>
-              )}
+                  <Youtube className="w-3.5 h-3.5" />
+                </span>
+                <span className="text-[11.5px] sm:text-[12.5px] font-bold text-[#0f172a] truncate">
+                  YouTube
+                </span>
+              </a>
             </div>
 
             {/* 3. FREE FIRE TOPUP — 6-CARD COMIC GRID (Exact FFX Design) */}
@@ -1555,6 +1518,13 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                     <img
                       src={card.imageUrl}
                       alt={card.title}
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        if (!img.dataset.fallbackApplied) {
+                          img.dataset.fallbackApplied = '1';
+                          img.src = getCardFallbackImage(card.id);
+                        }
+                      }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       loading="lazy"
                     />
@@ -1564,11 +1534,10 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="min-h-[46px] px-1.5 py-2 flex items-center justify-center gap-1 text-center">
+                  <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
                     <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
                       {card.title}
                     </span>
-                    <VerifiedBadgeSvg className="w-3.5 h-3.5" />
                   </div>
                 </button>
               ))}
@@ -1611,18 +1580,21 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                   <img
                     src={uidCheckerCardImg}
                     alt="UID Checker"
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = getCardFallbackImage('uid-checker');
+                      }
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
-                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black uppercase">
-                    Free
-                  </span>
                 </div>
-                <div className="min-h-[46px] px-1.5 py-2 flex items-center justify-center gap-1 text-center">
+                <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
                   <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
                     UID Checker
                   </span>
-                  <VerifiedBadgeSvg className="w-3.5 h-3.5" />
                 </div>
               </button>
             </div>
@@ -1654,6 +1626,13 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                   <img
                     src={guildCard.imageUrl}
                     alt={guildCard.title}
+                    onError={(e) => {
+                      const img = e.currentTarget as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = getCardFallbackImage('guild-glory-bot');
+                      }
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
@@ -1661,11 +1640,10 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                     Special
                   </span>
                 </div>
-                <div className="min-h-[46px] px-1.5 py-2 flex items-center justify-center gap-1 text-center">
+                <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
                   <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
                     {guildCard.title}
                   </span>
-                  <VerifiedBadgeSvg className="w-3.5 h-3.5" />
                 </div>
               </button>
 
@@ -1685,7 +1663,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                       loading="lazy"
                     />
                   </div>
-                  <div className="min-h-[46px] px-1.5 py-2 flex items-center justify-center gap-1 text-center">
+                  <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
                     <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
                       {g.name}
                     </span>
@@ -1694,8 +1672,26 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               ))}
             </div>
 
+            {/* Announcement Strip (below storefront cards so top fold matches FFX 1:1) */}
+            {announcement?.active && announcement.text && (
+              <div className="mt-6 rounded-2xl bg-white border border-[#dbeafe] px-3.5 py-2 flex items-center gap-2.5 shadow-xs">
+                <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wide shrink-0">
+                  {announcement.tagLabel || 'NOTICE'}
+                </span>
+                <p className="text-xs font-semibold text-slate-700 truncate flex-1">
+                  {announcement.text}
+                </p>
+                {flashSaleLive && flashSale && (
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-extrabold shrink-0">
+                    <Flame className="w-3.5 h-3.5 text-amber-500" />
+                    +{flashSale.extraPercent}% OFF ({flashRemaining})
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* 5. INTEGRATED SPIN & WIN REWARDS CLUB (Inside the Top-Up Storefront!) */}
-            <section className="mt-8 rounded-[24px] overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#1d4ed8] text-white border border-blue-400/30 shadow-xl p-5 sm:p-6 relative">
+            <section className="mt-6 rounded-[24px] overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#1d4ed8] text-white border border-blue-400/30 shadow-xl p-5 sm:p-6 relative">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold text-amber-300">
@@ -1899,6 +1895,13 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                 <img
                   src={activeCategoryImg}
                   alt={selectedGame.name}
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = getCardFallbackImage(selectedGame.id);
+                    }
+                  }}
                   className="w-full h-full object-cover rounded-[14px]"
                 />
               </div>
@@ -3446,6 +3449,13 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
             <img
               src={resolvePopupImageUrl(siteSettings.popupImageUrl)}
               alt="Store Notice"
+              onError={(e) => {
+                const img = e.currentTarget as HTMLImageElement;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = getPopupFallbackImage();
+                }
+              }}
               className="w-full max-h-48 object-cover bg-blue-50"
             />
             <div className="p-5 text-center space-y-4">
