@@ -14,9 +14,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
-  Disc3,
   Flame,
-  Gift,
   Headphones,
   Home,
   Info,
@@ -28,16 +26,13 @@ import {
   Plus,
   Receipt,
   Search,
-  Share2,
   Shield,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
-  Sparkles,
   Tag,
   Ticket,
   Trash2,
-  Trophy,
   User,
   Users,
   Wallet,
@@ -68,19 +63,13 @@ import {
   AutoOrderBotPublicStatus,
   DynamicCatalogData,
   FlashSaleConfig,
-  LeaderboardData,
-  LiveWinnerItem,
   OrderRecord,
   OrderStatus,
   PaymentNumbersConfig,
-  PromoBannerSlide,
   PublicRecentOrder,
-  ReferralInfo,
   SavedPlayerProfile,
   SiteSettingsConfig,
-  SpinTab,
   StoreSupportConfig,
-  StreakInfo,
   TopUpPackage,
   VipSpendStatus,
   WalletDepositRequest,
@@ -96,24 +85,18 @@ import { AuthUser } from './SignInModal';
 import { MyAccountModal } from './MyAccountModal';
 import { BrandShowcaseModal } from './BrandShowcaseModal';
 import { RecentOrdersLiveCard } from './RecentOrdersLiveCard';
-import { SpendLeaderboard } from './SpendLeaderboard';
 import { PendingWalletCheckoutInfo, WalletModal } from './WalletModal';
 
 interface TopUpStorefrontProps {
   currentUser: AuthUser | null;
   onOpenSignIn: () => void;
   onSignOut: () => void;
-  totalSpinsAvailable: number;
   offers: WonOffer[];
   activeOfferId: string | null;
-  recentOfferIds?: string[];
   discountCelebrateKey?: number;
   orders: OrderRecord[];
-  recentWinners?: LiveWinnerItem[];
   recentOrders?: PublicRecentOrder[];
   onRefreshRecentOrders?: () => Promise<void> | void;
-  streak?: StreakInfo;
-  referral?: ReferralInfo | null;
   walletBalanceBdt: number;
   walletRequests: WalletDepositRequest[];
   walletCashbackPercent: number;
@@ -123,9 +106,7 @@ interface TopUpStorefrontProps {
   flashSale: FlashSaleConfig | null;
   catalog: DynamicCatalogData;
   savedProfiles: SavedPlayerProfile[];
-  leaderboard: LeaderboardData;
   announcement?: AnnouncementConfig | null;
-  banners?: PromoBannerSlide[];
   siteSettings?: SiteSettingsConfig;
   stockWatchlist: string[];
   onToggleWatchlist: (packageId: string) => Promise<void>;
@@ -146,8 +127,6 @@ interface TopUpStorefrontProps {
     trxId: string;
     screenshotUrl?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
-  onOpenSpinModal: (tab?: SpinTab) => void;
-  onOpenVipModal?: () => void;
   onSelectActiveOffer: (offerId: string | null) => void;
   onCompleteOrder: (payload: CheckoutPayload) => Promise<CheckoutResult>;
   uddoktapayEnabled?: boolean;
@@ -200,8 +179,6 @@ const PRIMARY_FF_CARD_IDS = [
   'indonesia-server',
 ];
 
-const SECONDARY_GAME_IDS = ['8ball', 'pubg', 'mlbb'];
-
 const FREE_FIRE_GAME_IDS = new Set([
   'ff-likes',
   'uid-topup',
@@ -209,7 +186,6 @@ const FREE_FIRE_GAME_IDS = new Set([
   'weekly-lite',
   'level-up-pass',
   'indonesia-server',
-  'freefire',
 ]);
 
 function normalizeThemeHex(raw: string | undefined, fallback: string): string {
@@ -260,16 +236,12 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
   currentUser,
   onOpenSignIn,
   onSignOut,
-  totalSpinsAvailable,
   offers,
   activeOfferId,
   discountCelebrateKey = 0,
   orders,
-  recentWinners = [],
   recentOrders = [],
   onRefreshRecentOrders,
-  streak,
-  referral,
   walletBalanceBdt,
   walletRequests,
   walletCashbackPercent,
@@ -279,9 +251,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
   flashSale,
   catalog,
   savedProfiles,
-  leaderboard,
   announcement,
-  banners = [],
   siteSettings,
   stockWatchlist,
   onToggleWatchlist,
@@ -289,8 +259,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
   onSaveProfile,
   onDeleteProfile,
   onSubmitWalletDeposit,
-  onOpenSpinModal,
-  onOpenVipModal,
   onSelectActiveOffer,
   onCompleteOrder,
   uddoktapayEnabled = false,
@@ -360,7 +328,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
   const checkoutTransTimerRef = useRef<number | null>(null);
 
   const [isCelebratingDiscount, setIsCelebratingDiscount] = useState<boolean>(false);
-  const [copiedRef, setCopiedRef] = useState<boolean>(false);
   const [copiedOfferCode, setCopiedOfferCode] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [isWalletModalOpen, setIsWalletModalOpen] = useState<boolean>(false);
@@ -374,6 +341,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
 
   const [heroImgSlideIdx, setHeroImgSlideIdx] = useState<number>(0);
   const [welcomePopupOpen, setWelcomePopupOpen] = useState<boolean>(false);
+  const popupShownRef = useRef<boolean>(false);
   const [fabOpen, setFabOpen] = useState<boolean>(false);
   const [dismissedRestockIds, setDismissedRestockIds] = useState<string[]>([]);
   const restockSoundPlayedRef = useRef<Set<string>>(new Set());
@@ -382,6 +350,21 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
     () => resolveHeroBannerList(siteSettings?.heroBanners),
     [siteSettings?.heroBanners]
   );
+
+  useEffect(() => {
+    if (popupShownRef.current) return;
+    if (siteSettings?.popupActive && siteSettings?.popupText) {
+      popupShownRef.current = true;
+      try {
+        if (!sessionStorage.getItem('crazy_popup_seen')) {
+          sessionStorage.setItem('crazy_popup_seen', '1');
+          setWelcomePopupOpen(true);
+        }
+      } catch {
+        setWelcomePopupOpen(true);
+      }
+    }
+  }, [siteSettings?.popupActive, siteSettings?.popupText]);
 
   useEffect(() => {
     if (heroImgSlideIdx >= visibleHeroBanners.length && visibleHeroBanners.length > 0) {
@@ -1004,11 +987,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
     return resolveCardImageUrl('uid-checker', configured?.imageUrl);
   }, [siteSettings?.productCards]);
 
-  const secondaryGames = useMemo(
-    () => gamesList.filter((g) => SECONDARY_GAME_IDS.includes(g.id)),
-    [gamesList]
-  );
-
   const paymentOptions = useMemo(() => {
     const list = [
       { id: 'Wallet Pay', label: 'Wallet Pay', sub: `Balance ৳${walletBalanceBdt}` },
@@ -1128,22 +1106,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               }`}
             >
               Top-Up
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onOpenSpinModal('spin');
-              }}
-              className="px-3 py-2 rounded-full text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Disc3 className="w-3.5 h-3.5 text-amber-600" />
-              <span>Spin &amp; Win</span>
-              {totalSpinsAvailable > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black">
-                  {totalSpinsAvailable}
-                </span>
-              )}
             </button>
             <button
               type="button"
@@ -1354,8 +1316,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                       const lk = String(slide.linkUrl || '').trim();
                       if (lk === '#weekly-monthly') {
                         openProductPage('weekly-monthly');
-                      } else if (lk === '#spin') {
-                        onOpenSpinModal('spin');
                       } else if (lk.startsWith('http')) {
                         window.open(lk, '_blank', 'noopener,noreferrer');
                       } else {
@@ -1599,17 +1559,23 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               </button>
             </div>
 
-            {/* 4B. SPECIAL PRODUCT & OTHER GAMES */}
+            {/* 4B. SPECIAL PRODUCT */}
             <div className="flex items-center gap-3 mt-8 mb-4">
               <span
                 style={{
-                  background: `linear-gradient(#c4b5fd, #7c3aed)`,
+                  background: `linear-gradient(#93c5fd, ${primaryColor})`,
                 }}
                 className="w-[5px] h-7 rounded-full shrink-0"
               />
-              <h2 className="text-[19px] sm:text-[21px] font-black tracking-tight text-[#0f172a]">
-                <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">
-                  SPECIAL PRODUCT &amp; MORE GAMES
+              <h2 className="text-[20px] sm:text-[22px] font-black tracking-tight text-[#0f172a]">
+                <span
+                  style={{
+                    background: `linear-gradient(90deg, ${accentColor}, ${primaryColor})`,
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                  }}
+                >
+                  SPECIAL PRODUCT
                 </span>
               </h2>
               <div className="flex-1 h-px bg-gradient-to-r from-[#e1e8f5] to-transparent" />
@@ -1622,7 +1588,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                 onClick={() => openProductPage('guild-glory-bot')}
                 className="group relative text-left rounded-[20px] overflow-hidden bg-white border-[1.8px] border-[#111827] shadow-[0_5px_0_#111827,0_10px_20px_-3px_rgba(17,24,39,0.22)] hover:-translate-y-1 hover:shadow-[0_8px_0_#111827] active:translate-y-[3px] transition-all cursor-pointer flex flex-col"
               >
-                <div className="aspect-square w-full bg-violet-50 overflow-hidden relative">
+                <div className="aspect-square w-full bg-[#e8f0fe] overflow-hidden relative">
                   <img
                     src={guildCard.imageUrl}
                     alt={guildCard.title}
@@ -1636,9 +1602,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
-                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9px] font-black uppercase">
-                    Special
-                  </span>
                 </div>
                 <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
                   <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
@@ -1646,33 +1609,9 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                   </span>
                 </div>
               </button>
-
-              {/* Secondary Games (8 Ball Pool, PUBG, MLBB) */}
-              {secondaryGames.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => openProductPage(g.id)}
-                  className="group relative text-left rounded-[20px] overflow-hidden bg-white border-[1.8px] border-[#111827] shadow-[0_5px_0_#111827,0_10px_20px_-3px_rgba(17,24,39,0.22)] hover:-translate-y-1 hover:shadow-[0_8px_0_#111827] active:translate-y-[3px] transition-all cursor-pointer flex flex-col"
-                >
-                  <div className="aspect-square w-full bg-slate-900 overflow-hidden relative">
-                    <img
-                      src={resolveCardImageUrl(g.id)}
-                      alt={g.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="min-h-[44px] px-1.5 py-2 flex items-center justify-center text-center">
-                    <span className="text-[11px] sm:text-[11.5px] font-extrabold text-[#111827] uppercase tracking-tight leading-tight">
-                      {g.name}
-                    </span>
-                  </div>
-                </button>
-              ))}
             </div>
 
-            {/* Announcement Strip (below storefront cards so top fold matches FFX 1:1) */}
+            {/* Optional Announcement Strip */}
             {announcement?.active && announcement.text && (
               <div className="mt-6 rounded-2xl bg-white border border-[#dbeafe] px-3.5 py-2 flex items-center gap-2.5 shadow-xs">
                 <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wide shrink-0">
@@ -1690,158 +1629,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               </div>
             )}
 
-            {/* 5. INTEGRATED SPIN & WIN REWARDS CLUB (Inside the Top-Up Storefront!) */}
-            <section className="mt-6 rounded-[24px] overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#1d4ed8] text-white border border-blue-400/30 shadow-xl p-5 sm:p-6 relative">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold text-amber-300">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>SPIN &amp; WIN REWARDS CLUB</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black tracking-tight">
-                    স্পিন করে জিতুন ৯০% পর্যন্ত ডিসকাউন্ট ও বোনাস ডায়মন্ড!
-                  </h3>
-                  <p className="text-xs sm:text-sm text-blue-100/85 max-w-xl">
-                    প্রতিটি টপ-আপ অর্ডারে পাবেন +১ রেগুলার ও +১ গোল্ডেন স্পিন। জেতা অফার সরাসরি টপ-আপ চেকআউটে ব্যবহার করুন।
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      onOpenSpinModal('spin');
-                    }}
-                    className="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 text-sm font-black shadow-lg inline-flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
-                  >
-                    <Disc3 className="w-4 h-4" />
-                    <span>
-                      Spin Now {totalSpinsAvailable > 0 ? `(${totalSpinsAvailable})` : ''}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Compact Spin Feature Pills & Status Bar */}
-              <div className="mt-4 pt-4 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onOpenSpinModal('spin');
-                  }}
-                  className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3 text-left transition-colors cursor-pointer"
-                >
-                  <div className="text-[11px] text-blue-200 font-semibold">Available Spins</div>
-                  <div className="text-base font-black text-amber-300 font-mono-num">
-                    {totalSpinsAvailable} Spins
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onOpenSpinModal('boxes');
-                  }}
-                  className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3 text-left transition-colors cursor-pointer"
-                >
-                  <div className="text-[11px] text-blue-200 font-semibold">Mystery Boxes</div>
-                  <div className="text-base font-black text-white flex items-center gap-1.5">
-                    <Gift className="w-4 h-4 text-emerald-300" />
-                    <span>Open Vault</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    onOpenSpinModal('scratch');
-                  }}
-                  className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3 text-left transition-colors cursor-pointer"
-                >
-                  <div className="text-[11px] text-blue-200 font-semibold">Scratch Cards</div>
-                  <div className="text-base font-black text-white flex items-center gap-1.5">
-                    <Ticket className="w-4 h-4 text-sky-300" />
-                    <span>Scratch &amp; Win</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    if (onOpenVipModal) {
-                      onOpenVipModal();
-                    } else {
-                      onOpenSpinModal('spin');
-                    }
-                  }}
-                  className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3 text-left transition-colors cursor-pointer"
-                >
-                  <div className="text-[11px] text-blue-200 font-semibold">
-                    VIP Rank · {streak?.streakCount || 0}d Streak
-                  </div>
-                  <div className="text-base font-black text-amber-200">
-                    {vipStatus.rank} ({vipStatus.discountPercent}% OFF)
-                  </div>
-                </button>
-              </div>
-
-              {/* Active Won Offer + Referral + Live Winner Ticker */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeOffer ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
-                      <Tag className="w-3.5 h-3.5" />
-                      Active Offer: {activeOffer.code} ({activeOffer.title})
-                    </span>
-                  ) : unusedOffers.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setView('codes')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold cursor-pointer"
-                    >
-                      <Tag className="w-3.5 h-3.5" />
-                      You have {unusedOffers.length} unused offer(s) — Tap to view
-                    </button>
-                  ) : (
-                    recentWinners.length > 0 && (
-                      <span className="text-blue-100/80">
-                        🔥 Latest Winner: <strong>{recentWinners[0].userName}</strong> won{' '}
-                        <strong className="text-amber-300">{recentWinners[0].rewardTitle}</strong>
-                      </span>
-                    )
-                  )}
-                </div>
-
-                {referral?.referralCode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = `${window.location.origin}/?ref=${referral.referralCode}`;
-                      navigator.clipboard?.writeText(url);
-                      setCopiedRef(true);
-                      window.setTimeout(() => setCopiedRef(false), 1800);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
-                  >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>{copiedRef ? 'Copied Invite Link!' : `Invite Code: ${referral.referralCode}`}</span>
-                  </button>
-                )}
-              </div>
-            </section>
-
-            {/* 6. TOP 100 SPEND LEADERBOARD */}
-            <SpendLeaderboard
-              leaderboard={leaderboard}
-              currentUserName={currentUser?.name || null}
-            />
-
-            {/* 7. LIVE RECENT ORDERS + DOWNLOAD APP STRIP */}
+            {/* LIVE RECENT ORDERS */}
             <RecentOrdersLiveCard
               recentOrders={recentOrders}
               supportConfig={supportConfig}
@@ -2371,20 +2159,13 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                   </div>
                 )}
 
-                {/* Spin & Win Offer + Promo Code Box */}
+                {/* Promo Code Box */}
                 <div className="rounded-2xl border border-[#e1e8f5] bg-[#f8faff] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-xs font-extrabold text-[#0f172a] flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Spin Offer &amp; Promo Code</span>
+                      <span>প্রোমো কোড (যদি থাকে)</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenSpinModal('spin')}
-                      className="text-[11px] font-extrabold text-amber-700 hover:underline cursor-pointer"
-                    >
-                      🎡 Spin for more discounts →
-                    </button>
                   </div>
 
                   {unusedOffers.length > 0 && (
@@ -2418,7 +2199,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder="Promo code (e.g. CRAZY10)"
+                      placeholder="Promo code লিখুন"
                       className="flex-1 h-10 px-3 rounded-xl border border-[#bcd0fb] bg-white text-xs font-bold uppercase text-[#0f172a] outline-none focus:border-blue-600"
                     />
                     <button
@@ -2506,7 +2287,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#666b85]">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>প্রতিটি অর্ডারে পাবেন +১ স্পিন ও +১ গোল্ডেন স্পিন বোনাস</span>
+                  <span>২ সেকেন্ডে নিরাপদ ও অটোমেটিক ডেলিভারি</span>
                 </div>
               </div>
             </form>
@@ -2850,7 +2631,7 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
         )}
 
         {/* ============================================================
-            VIEW 5: MY CODES & WON OFFERS VIEW
+            VIEW 5: MY CODES VIEW
            ============================================================ */}
         {view === 'codes' && (
           <main className="py-4 pb-16 space-y-4">
@@ -2864,15 +2645,15 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Home</span>
                 </button>
-                <h1 className="text-xl font-black text-[#0f172a]">My Codes &amp; Offers</h1>
+                <h1 className="text-xl font-black text-[#0f172a]">My Codes</h1>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenSpinModal('spin')}
-                className="px-3.5 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => openProductPage('uid-topup')}
+                style={ctaGradientStyle}
+                className="px-3.5 py-2 rounded-full text-white text-xs font-extrabold cursor-pointer"
               >
-                <Disc3 className="w-3.5 h-3.5" />
-                <span>Win Codes</span>
+                + New Top-Up
               </button>
             </div>
 
@@ -2880,21 +2661,14 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
               <div className="rounded-[24px] bg-white border border-[#e1e8f5] p-10 text-center space-y-3">
                 <h3 className="text-base font-extrabold text-[#0f172a]">No code data found!</h3>
                 <p className="text-xs text-[#666b85]">
-                  স্পিন হুইল ঘুরিয়ে অথবা অর্ডার করে এক্সক্লুসিভ ডিসকাউন্ট কোড জিতে নিন।
+                  অর্ডার বা স্পেশাল অফারে পাওয়া ডিসকাউন্ট কোডগুলো এখানে দেখা যাবে।
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onOpenSpinModal('spin')}
+                    onClick={() => openProductPage('uid-topup')}
                     style={ctaGradientStyle}
                     className="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold cursor-pointer"
-                  >
-                    OPEN SPIN WHEEL
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openProductPage('uid-topup')}
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 text-[#0f172a] text-xs font-extrabold cursor-pointer"
                   >
                     ORDER NOW
                   </button>
@@ -3124,19 +2898,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
       <div className="fixed right-4 bottom-[86px] md:bottom-6 z-40 flex flex-col items-end gap-2">
         {fabOpen && (
           <div className="flex flex-col items-end gap-2 animate-step-in">
-            <button
-              type="button"
-              onClick={() => {
-                setFabOpen(false);
-                onOpenSpinModal('spin');
-              }}
-              className="flex items-center gap-2.5 pl-4 pr-1.5 py-1.5 rounded-full bg-white border border-[#e1e8f5] shadow-lg text-xs font-bold text-[#0f172a] cursor-pointer"
-            >
-              <span>Spin &amp; Win</span>
-              <span className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center">
-                <Disc3 className="w-4 h-4" />
-              </span>
-            </button>
             <a
               href={tgChannelHref}
               target="_blank"
@@ -3396,7 +3157,6 @@ export const TopUpStorefront: React.FC<TopUpStorefrontProps> = ({
         order={summaryModalOrder}
         supportConfig={supportConfig}
         onClose={() => setSummaryModalOrder(null)}
-        onOpenSpinModal={() => onOpenSpinModal('spin')}
       />
 
       <OrderSupportModal

@@ -277,75 +277,22 @@ function buildDefaultDb(): SpinStoreDatabase {
       support: { ...DEFAULT_SUPPORT_CONFIG },
       walletCashbackPercent: 3,
       flashSale: {
-        active: true,
-        title: 'Happy Hour Flash Sale · Extra 5% OFF',
-        extraPercent: 5,
-        endsAt: Date.now() + 24 * 3600000,
+        active: false,
+        title: '',
+        extraPercent: 0,
+        endsAt: null,
       },
-      promoCodes: [
-        {
-          code: 'CRAZY10',
-          discountType: 'percent',
-          value: 10,
-          minOrderBdt: 100,
-          maxDiscountBdt: 120,
-          maxUses: 100,
-          usedCount: 0,
-          active: true,
-        },
-        {
-          code: 'VIP50',
-          discountType: 'flat',
-          value: 50,
-          minOrderBdt: 250,
-          maxDiscountBdt: 50,
-          maxUses: 50,
-          usedCount: 0,
-          active: true,
-        },
-      ],
+      promoCodes: [],
       catalog: {
         games: TOPUP_GAMES.map((g) => ({ ...g })),
         packages: TOPUP_PACKAGES.map((p) => ({ ...p })),
       },
       announcement: {
-        active: true,
+        active: false,
         tagLabel: 'NOTICE',
-        text: '24/7 Instant Top-Up active via bKash, Nagad & Rocket · Upload Payment Screenshot for faster verification!',
+        text: '',
       },
-      banners: [
-        {
-          id: 'bn-1',
-          badge: 'DAILY REWARD',
-          title: 'Spin & Win up to 75% OFF + Mystery Boxes',
-          subtitle: 'Every order grants +1 Spin & +1 Golden Spin. Stack VIP discounts at checkout!',
-          ctaLabel: 'Open Spin Wheel',
-          actionType: 'spin',
-          accent: 'gold',
-          active: true,
-        },
-        {
-          id: 'bn-2',
-          badge: 'INSTANT CASHBACK',
-          title: 'Pay with Crazy Wallet & Earn Instant Cashback',
-          subtitle: 'Add money via bKash/Nagad/Rocket and enjoy 1-click checkout with zero delay.',
-          ctaLabel: 'Add Money Now',
-          actionType: 'wallet',
-          accent: 'emerald',
-          active: true,
-        },
-        {
-          id: 'bn-3',
-          badge: 'HOT PROMO',
-          title: 'Use Code CRAZY10 for Extra 10% OFF',
-          subtitle: 'Valid on orders ৳100+ across Free Fire Top-Up, Likes & Memberships!',
-          ctaLabel: 'Apply CRAZY10',
-          actionType: 'promo',
-          actionTarget: 'CRAZY10',
-          accent: 'blue',
-          active: true,
-        },
-      ],
+      banners: [],
       siteSettings: JSON.parse(JSON.stringify(DEFAULT_SITE_SETTINGS)) as SiteSettingsConfig,
       telegramBotToken: '',
       telegramChatId: '',
@@ -411,9 +358,13 @@ function loadDb(): SpinStoreDatabase {
         flashSale: cfg.flashSale ? { ...defaults.config.flashSale, ...cfg.flashSale } : defaults.config.flashSale,
         promoCodes: Array.isArray(cfg.promoCodes) ? cfg.promoCodes : defaults.config.promoCodes,
         catalog: (() => {
+          const legacyIds = new Set(['8ball', 'freefire', 'pubg', 'mlbb']);
           const cat =
             cfg.catalog && Array.isArray(cfg.catalog.games) && Array.isArray(cfg.catalog.packages)
-              ? { games: [...cfg.catalog.games], packages: [...cfg.catalog.packages] }
+              ? {
+                  games: cfg.catalog.games.filter((g) => g && !legacyIds.has(g.id)),
+                  packages: cfg.catalog.packages.filter((p) => p && !legacyIds.has(p.gameId)),
+                }
               : defaults.config.catalog;
           TOPUP_GAMES.forEach((g) => {
             if (!cat.games.some((eg) => eg && eg.id === g.id)) {

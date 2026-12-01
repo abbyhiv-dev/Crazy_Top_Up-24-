@@ -123,37 +123,6 @@ var TOPUP_GAMES = [
     uidPlaceholder: "\u098F\u0996\u09BE\u09A8\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 Guild ID \u09B2\u09BF\u0996\u09C1\u09A8...",
     accentColor: "#7c3aed",
     active: true
-  },
-  {
-    id: "8ball",
-    name: "8 Ball Pool",
-    publisher: "Miniclip",
-    currencyName: "Pool Cash & Coins",
-    uidLabel: "Unique ID",
-    uidPlaceholder: "e.g. 318-492-014-8",
-    accentColor: "#0284c7",
-    active: true
-  },
-  {
-    id: "pubg",
-    name: "PUBG Mobile",
-    publisher: "Krafton",
-    currencyName: "UC",
-    uidLabel: "Character ID",
-    uidPlaceholder: "e.g. 5189304721",
-    accentColor: "#eab308",
-    active: true
-  },
-  {
-    id: "mlbb",
-    name: "Mobile Legends",
-    publisher: "Moonton",
-    currencyName: "Diamonds",
-    uidLabel: "User ID (Zone)",
-    uidPlaceholder: "e.g. 10492831 (2041)",
-    requiresZone: true,
-    accentColor: "#8b5cf6",
-    active: true
   }
 ];
 var TOPUP_PACKAGES = [
@@ -212,26 +181,7 @@ var TOPUP_PACKAGES = [
   { id: "gb-4", gameId: "guild-glory-bot", amountLabel: "4 Glory Bot", bonusLabel: "\u26A1 \u09E8 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7 \u099F\u09AA\u0986\u09AA", priceBdt: 145, inStock: true },
   { id: "gb-8", gameId: "guild-glory-bot", amountLabel: "8 Glory Bot", bonusLabel: "\u26A1 \u09E8 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7 \u099F\u09AA\u0986\u09AA", priceBdt: 290, popular: true, inStock: true },
   { id: "gb-12", gameId: "guild-glory-bot", amountLabel: "12 Glory Bot", bonusLabel: "\u26A1 \u09E8 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7 \u099F\u09AA\u0986\u09AA", priceBdt: 430, inStock: true },
-  { id: "gb-16", gameId: "guild-glory-bot", amountLabel: "16 Glory Bot", bonusLabel: "\u26A1 \u09E8 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7 \u099F\u09AA\u0986\u09AA", priceBdt: 560, inStock: true },
-  // Secondary Multi-Games
-  { id: "8bp-1", gameId: "8ball", amountLabel: "60 Pool Cash", bonusLabel: "+10K Coins", priceBdt: 120, inStock: true },
-  { id: "8bp-2", gameId: "8ball", amountLabel: "200 Pool Cash", bonusLabel: "+50K Coins", priceBdt: 340, popular: true, inStock: true },
-  { id: "8bp-3", gameId: "8ball", amountLabel: "550 Pool Cash", bonusLabel: "+150K Coins", priceBdt: 820, inStock: true },
-  { id: "8bp-4", gameId: "8ball", amountLabel: "1,250 Pool Cash", bonusLabel: "+500K Coins", priceBdt: 1650, inStock: true },
-  { id: "8bp-5", gameId: "8ball", amountLabel: "Pro Membership", bonusLabel: "30 Days VIP", priceBdt: 590, inStock: true },
-  { id: "8bp-6", gameId: "8ball", amountLabel: "3,000 Pool Cash", bonusLabel: "+2M Coins", priceBdt: 3450, inStock: true },
-  { id: "pubg-1", gameId: "pubg", amountLabel: "60 UC", bonusLabel: "Global UID", priceBdt: 115, inStock: true },
-  { id: "pubg-2", gameId: "pubg", amountLabel: "325 UC", bonusLabel: "+25 Bonus UC", priceBdt: 540, popular: true, inStock: true },
-  { id: "pubg-3", gameId: "pubg", amountLabel: "660 UC", bonusLabel: "+60 Bonus UC", priceBdt: 1080, inStock: true },
-  { id: "pubg-4", gameId: "pubg", amountLabel: "1,800 UC", bonusLabel: "+300 Bonus UC", priceBdt: 2700, inStock: true },
-  { id: "pubg-5", gameId: "pubg", amountLabel: "Royale Pass Pack", bonusLabel: "Instant Code", priceBdt: 1120, inStock: true },
-  { id: "pubg-6", gameId: "pubg", amountLabel: "3,850 UC", bonusLabel: "+850 Bonus UC", priceBdt: 5400, inStock: true },
-  { id: "ml-1", gameId: "mlbb", amountLabel: "86 Diamonds", bonusLabel: "78 + 8 Bonus", priceBdt: 145, inStock: true },
-  { id: "ml-2", gameId: "mlbb", amountLabel: "257 Diamonds", bonusLabel: "234 + 23 Bonus", priceBdt: 425, popular: true, inStock: true },
-  { id: "ml-3", gameId: "mlbb", amountLabel: "514 Diamonds", bonusLabel: "468 + 46 Bonus", priceBdt: 840, inStock: true },
-  { id: "ml-4", gameId: "mlbb", amountLabel: "Weekly Diamond Pass", bonusLabel: "220 Diamonds", priceBdt: 210, inStock: true },
-  { id: "ml-5", gameId: "mlbb", amountLabel: "1,050 Diamonds", bonusLabel: "955 + 95 Bonus", priceBdt: 1680, inStock: true },
-  { id: "ml-6", gameId: "mlbb", amountLabel: "2,195 Diamonds", bonusLabel: "1995 + 200 Bonus", priceBdt: 3350, inStock: true }
+  { id: "gb-16", gameId: "guild-glory-bot", amountLabel: "16 Glory Bot", bonusLabel: "\u26A1 \u09E8 \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1\u09C7 \u099F\u09AA\u0986\u09AA", priceBdt: 560, inStock: true }
 ];
 var VIP_RANKS = [
   {
@@ -702,75 +652,22 @@ function buildDefaultDb() {
       support: { ...DEFAULT_SUPPORT_CONFIG },
       walletCashbackPercent: 3,
       flashSale: {
-        active: true,
-        title: "Happy Hour Flash Sale \xB7 Extra 5% OFF",
-        extraPercent: 5,
-        endsAt: Date.now() + 24 * 36e5
+        active: false,
+        title: "",
+        extraPercent: 0,
+        endsAt: null
       },
-      promoCodes: [
-        {
-          code: "CRAZY10",
-          discountType: "percent",
-          value: 10,
-          minOrderBdt: 100,
-          maxDiscountBdt: 120,
-          maxUses: 100,
-          usedCount: 0,
-          active: true
-        },
-        {
-          code: "VIP50",
-          discountType: "flat",
-          value: 50,
-          minOrderBdt: 250,
-          maxDiscountBdt: 50,
-          maxUses: 50,
-          usedCount: 0,
-          active: true
-        }
-      ],
+      promoCodes: [],
       catalog: {
         games: TOPUP_GAMES.map((g) => ({ ...g })),
         packages: TOPUP_PACKAGES.map((p) => ({ ...p }))
       },
       announcement: {
-        active: true,
+        active: false,
         tagLabel: "NOTICE",
-        text: "24/7 Instant Top-Up active via bKash, Nagad & Rocket \xB7 Upload Payment Screenshot for faster verification!"
+        text: ""
       },
-      banners: [
-        {
-          id: "bn-1",
-          badge: "DAILY REWARD",
-          title: "Spin & Win up to 75% OFF + Mystery Boxes",
-          subtitle: "Every order grants +1 Spin & +1 Golden Spin. Stack VIP discounts at checkout!",
-          ctaLabel: "Open Spin Wheel",
-          actionType: "spin",
-          accent: "gold",
-          active: true
-        },
-        {
-          id: "bn-2",
-          badge: "INSTANT CASHBACK",
-          title: "Pay with Crazy Wallet & Earn Instant Cashback",
-          subtitle: "Add money via bKash/Nagad/Rocket and enjoy 1-click checkout with zero delay.",
-          ctaLabel: "Add Money Now",
-          actionType: "wallet",
-          accent: "emerald",
-          active: true
-        },
-        {
-          id: "bn-3",
-          badge: "HOT PROMO",
-          title: "Use Code CRAZY10 for Extra 10% OFF",
-          subtitle: "Valid on orders \u09F3100+ across Free Fire Top-Up, Likes & Memberships!",
-          ctaLabel: "Apply CRAZY10",
-          actionType: "promo",
-          actionTarget: "CRAZY10",
-          accent: "blue",
-          active: true
-        }
-      ],
+      banners: [],
       siteSettings: JSON.parse(JSON.stringify(DEFAULT_SITE_SETTINGS)),
       telegramBotToken: "",
       telegramChatId: "",
@@ -832,7 +729,11 @@ function loadDb() {
         flashSale: cfg.flashSale ? { ...defaults.config.flashSale, ...cfg.flashSale } : defaults.config.flashSale,
         promoCodes: Array.isArray(cfg.promoCodes) ? cfg.promoCodes : defaults.config.promoCodes,
         catalog: (() => {
-          const cat = cfg.catalog && Array.isArray(cfg.catalog.games) && Array.isArray(cfg.catalog.packages) ? { games: [...cfg.catalog.games], packages: [...cfg.catalog.packages] } : defaults.config.catalog;
+          const legacyIds = /* @__PURE__ */ new Set(["8ball", "freefire", "pubg", "mlbb"]);
+          const cat = cfg.catalog && Array.isArray(cfg.catalog.games) && Array.isArray(cfg.catalog.packages) ? {
+            games: cfg.catalog.games.filter((g) => g && !legacyIds.has(g.id)),
+            packages: cfg.catalog.packages.filter((p) => p && !legacyIds.has(p.gameId))
+          } : defaults.config.catalog;
           TOPUP_GAMES.forEach((g) => {
             if (!cat.games.some((eg) => eg && eg.id === g.id)) {
               cat.games.push({ ...g });
